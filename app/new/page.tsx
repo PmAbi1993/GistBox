@@ -1,8 +1,16 @@
 import { createGist } from '@/app/actions/gists'
 import MdEditorField from '@/components/MdEditorField'
 import { redirect } from 'next/navigation'
+import { getServerSupabase } from '@/lib/supabase/server'
 
-export default function NewPage() {
+export default async function NewPage() {
+  // Gate this page: only authenticated users can create gists
+  const supabase = getServerSupabase()
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) {
+    redirect('/auth/sign-in?next=/new')
+  }
+
   async function action(formData: FormData) {
     'use server'
     const title = String(formData.get('title') || '')
@@ -14,8 +22,13 @@ export default function NewPage() {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-    const gist = await createGist({ title, subtitle, body_md, starred, tags })
-    redirect(`/g/${gist.slug}`)
+    try {
+      const gist = await createGist({ title, subtitle, body_md, starred, tags })
+      redirect(`/g/${gist.slug}`)
+    } catch (e) {
+      // If auth expired mid-session, send user to sign-in
+      redirect('/auth/sign-in?next=/new')
+    }
   }
 
   return (

@@ -5,10 +5,14 @@ import { redirect } from 'next/navigation'
 export async function signInWithPassword(formData: FormData) {
   const email = String(formData.get('email') || '')
   const password = String(formData.get('password') || '')
+  const next = String(formData.get('next') || '/')
   const supabase = getServerSupabase()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return { error: error.message }
-  redirect('/')
+  if (error) {
+    const params = new URLSearchParams({ error: error.message, next })
+    redirect(`/auth/sign-in?${params.toString()}`)
+  }
+  redirect(next || '/')
 }
 
 export async function signOut() {
@@ -16,4 +20,3 @@ export async function signOut() {
   await supabase.auth.signOut()
   redirect('/')
 }
-
