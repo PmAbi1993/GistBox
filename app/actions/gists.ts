@@ -8,6 +8,7 @@ const GistSchema = z.object({
   subtitle: z.string().optional().default(''),
   body_md: z.string().min(1),
   starred: z.boolean().optional().default(false),
+  public: z.boolean().optional().default(false),
   tags: z.array(z.string()).optional().default([])
 })
 
@@ -34,6 +35,7 @@ export async function createGist(input: GistInput) {
       subtitle: data.subtitle,
       body_md: data.body_md,
       starred: data.starred,
+      public: data.public,
       slug,
       excerpt: ex
     })
@@ -114,22 +116,23 @@ export async function getGistBySlug(slug: string) {
   const supabase = getServerSupabase()
   const { data, error } = await supabase
     .from('gists')
-    .select('id, title, subtitle, body_md, starred, slug, excerpt, created_at, updated_at')
+    .select('id, title, subtitle, body_md, starred, public, slug, excerpt, created_at, updated_at')
     .eq('slug', slug)
     .single()
   if (error) throw error
   return data
 }
 
-export async function listGists(params: { q?: string; tag?: string; starred?: boolean; sort?: string; page?: number }) {
-  const { q, tag, starred, sort, page = 1 } = params
+export async function listGists(params: { q?: string; tag?: string; starred?: boolean; public?: boolean; sort?: string; page?: number }) {
+  const { q, tag, starred, public: onlyPublic, sort, page = 1 } = params
   const supabase = getServerSupabase()
   let query = supabase
     .from('gists')
-    .select('id, title, subtitle, slug, starred, excerpt, created_at')
+    .select('id, title, subtitle, slug, starred, public, excerpt, created_at')
 
   if (q) query = query.textSearch('search_tsv', q, { type: 'plain' })
   if (starred !== undefined) query = query.eq('starred', starred)
+  if (onlyPublic !== undefined) query = query.eq('public', onlyPublic)
   if (tag) {
     const { data: t, error: tErr } = await supabase
       .from('tags')
@@ -168,4 +171,50 @@ export async function listGists(params: { q?: string; tag?: string; starred?: bo
 
   const { data } = await query
   return data ?? []
+}
+
+export async function updateManyGists(ids: string[], patch: Partial<GistInput>) {
+  const supabase = getServerSupabase()
+  const { data: profile, error: pErr } = await supabase.auth.getUser()
+  if (pErr || !profile.user) throw new Error('Not authenticated')
+  if (!ids.length) return { ok: true, count: 0 }
+  const { error } = await supabase
+    .from('gists')
+    .update(patch)
+    .in('id', ids)
+  if (error) throw error
+  return { ok: true }
+}
+
+export async function updateGistsByFilter(filter: { q?: string; tag?: string; starred?: boolean; public?: boolean }, patch: Partial<GistInput>) {
+  const supabase = getServerSupabase()
+  const { data: profile, error: pErr } = await supabase.auth.getUser()
+  if (pErr || !profile.user) throw new Error('Not authenticated')
+  const owner_id = profile.user.id
+
+  // Build base gists query to find matching ids for this owner
+  let q = supabase.from('gists').select('id').eq('owner_id', owner_id)
+  if (filter.q) q = q.textSearch('search_tsv', filter.q, { type: 'plain' })
+  if (filter.starred !== undefined) q = q.eq('starred', filter.starred)
+  if (filter.public !== undefined) q = q.eq('public', filter.public)
+
+  // Apply tag constraint if provided
+  let idsByTag: string[] | null = null
+  if (filter.tag) {
+    const { data: t } = await supabase.from('tags').select('id').ilike('name', filter.tag).single()
+    if (t?.id) {
+      const { data: rows } = await supabase.from('gist_tags').select('gist_id').eq('tag_id', t.id)
+      idsByTag = (rows || []).map((r: any) => r.gist_id)
+      if (!idsByTag.length) return { ok: true }
+      q = q.in('id', idsByTag)
+    } else {
+      return { ok: true }
+    }
+  }
+
+  // Pull ids and update
+  const { data: rows } = await q.limit(1000)
+  const ids = (rows || []).map((r: any) => r.id)
+  if (!ids.length) return { ok: true }
+  return updateManyGists(ids, patch)
 }

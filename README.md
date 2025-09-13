@@ -50,6 +50,5 @@ Theme: X
 Notes
 -----
 - Search uses Postgres FTS & trigram indexes. Ensure extensions and indexes are applied.
-- For public read in the future, add a `public` flag and a `SELECT` policy.
+- Public read is enabled for any gist with `public = true` (no auth required).
 - MDX can be added later by swapping `react-markdown` for `next-mdx-remote` or MDX.
-

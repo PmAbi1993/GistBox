@@ -16,6 +16,7 @@ create table if not exists gists (
   subtitle text,
   body_md text not null,
   starred boolean not null default false,
+  public boolean not null default false,
   slug text unique,
   excerpt text,
   search_tsv tsvector generated always as (
@@ -44,6 +45,7 @@ create table if not exists gist_tags (
 -- Indexes
 create index if not exists gists_owner_id_idx on gists(owner_id);
 create index if not exists gists_starred_idx on gists(starred);
+create index if not exists gists_public_idx on gists(public);
 create index if not exists gists_search_tsv_idx on gists using gin (search_tsv);
 create index if not exists tags_name_idx on tags(lower(name));
 create index if not exists gists_title_trgm_idx on gists using gin (title gin_trgm_ops);
@@ -53,4 +55,3 @@ create index if not exists gists_subtitle_trgm_idx on gists using gin (subtitle 
 alter table gists enable row level security;
 alter table tags enable row level security;
 alter table gist_tags enable row level security;
-
