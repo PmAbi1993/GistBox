@@ -2,6 +2,7 @@ import { listGists, updateManyGists, updateGistsByFilter } from './actions/gists
 import SearchBar from '@/components/SearchBar'
 import GistCard from '@/components/GistCard'
 import Link from 'next/link'
+import { Star, Globe, ArrowDownAZ, Calendar } from 'lucide-react'
 import { getServerSupabase } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -74,10 +75,22 @@ export default async function Page({ searchParams }: { searchParams: { [k: strin
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
         <div className="max-w-xl w-full"><SearchBar /></div>
         <div className="flex items-center gap-2 text-sm">
-          <Link href="/?starred=true" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Starred</Link>
-          <Link href="/?public=true" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Public</Link>
-          <Link href="/?sort=title" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Title</Link>
-          <Link href="/?sort=oldest" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Oldest</Link>
+          <Link href="/?starred=true" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">
+            <Star className="size-4" />
+            Starred
+          </Link>
+          <Link href="/?public=true" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">
+            <Globe className="size-4" />
+            Public
+          </Link>
+          <Link href="/?sort=title" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">
+            <ArrowDownAZ className="size-4" />
+            Title
+          </Link>
+          <Link href="/?sort=oldest" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">
+            <Calendar className="size-4" />
+            Oldest
+          </Link>
           {(q || starred !== undefined || onlyPublic !== undefined || tag) ? (
             <Link href="/" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Clear filters</Link>
           ) : null}
@@ -132,9 +145,9 @@ export default async function Page({ searchParams }: { searchParams: { [k: strin
               <button name="intent" value="private" className="px-3 py-1.5 rounded-md border border-neutral-800 hover:bg-neutral-900">Make private</button>
             </div>
           </div>
-          <div className="grid md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
             {gists.map((g) => (
-              <div key={g.id} className="relative">
+              <div key={g.id} className="relative w-full">
                 <input type="checkbox" name="ids" value={(g as any).id} className="absolute left-3 top-3 z-10 size-4 accent-x-blue" />
                 <GistCard {...(g as any)} tags={tagsByGist[(g as any).id]} />
               </div>
@@ -142,7 +155,7 @@ export default async function Page({ searchParams }: { searchParams: { [k: strin
           </div>
           </form>
         ) : gists?.length ? (
-          <div className="grid md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
             {gists.map((g) => (
               <GistCard key={g.id} {...(g as any)} tags={tagsByGist[(g as any).id]} />
             ))}
